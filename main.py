@@ -2,6 +2,8 @@
 import pygame as py
 import sys
 
+from board import position_initiale
+
 # INITIALISATION
 py.init()
 
@@ -34,22 +36,15 @@ scr = py.display.set_mode((LARGEUR, HAUTEUR))
 py.display.set_caption("Chess Engine")
 py.display.set_icon(ICON)
 
+# une image par pièce, chargée une seule fois
+images = {}
+for couleur in ["w", "b"]:
+    for type_piece in ["P", "R", "N", "B", "Q", "K"]:
+        nom = couleur + type_piece
+        image = py.image.load(f"ressources/{nom}.png").convert_alpha()
+        images[nom] = py.transform.smoothscale(image, (TAILLE_CASE, TAILLE_CASE))
 
-# CHESS PIECE CLASS
-class Chesspieces:
-    def __init__(self, color, categorie, image):
-        self.color = color
-        self.categorie = categorie
-        self.image = py.image.load(image).convert_alpha()
-        self.image = py.transform.scale(
-            self.image, (TAILLE_CASE, TAILLE_CASE)
-        )
-        self.has_moved = False
-
-
-# BOARD
-board = [[None for _ in range(8)] for _ in range(8)]
-
+board = position_initiale()
 
 # DRAW CHESSBOARD
 def dessiner_echiquier(fenetre):
@@ -82,7 +77,7 @@ def dessiner_pieces(fenetre):
                 x = DEPART_X + colonne * TAILLE_CASE
                 y = DEPART_Y + ligne * TAILLE_CASE
 
-                fenetre.blit(piece.image, (x, y))
+                fenetre.blit(images[piece], (x, y))
 
 
 # MAIN LOOP

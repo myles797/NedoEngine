@@ -109,6 +109,34 @@ def coups_piece(board, ligne, colonne):
         return coups_glissants(board, ligne, colonne, DIRECTIONS_FOU)
     return coups_glissants(board, ligne, colonne, DIRECTIONS_DAME)  # "Q"
 
+# Source : Claude (IA), 21/12/2026
+def jouer_coup(board, depart, arrivee):
+    """Joue le coup et renvoie de quoi l'annuler."""
+    l0, c0 = depart
+    l1, c1 = arrivee
+
+    piece = board[l0][c0]
+    capturee = board[l1][c1]          # None si la case était vide
+
+    board[l1][c1] = piece
+    board[l0][c0] = None
+
+    # promotion : un pion qui atteint la dernière rangée devient une dame
+    if piece[1] == "P" and l1 in (0, 7):
+        board[l1][c1] = piece[0] + "Q"
+
+    return (depart, arrivee, piece, capturee)
+
+
+def annuler_coup(board, info):
+    """Remet le plateau comme avant le coup décrit par info."""
+    depart, arrivee, piece, capturee = info
+    l0, c0 = depart
+    l1, c1 = arrivee
+
+    board[l0][c0] = piece             # la pièce d'origine (un pion si promotion)
+    board[l1][c1] = capturee          # la pièce capturée, ou None
+
 if __name__ == "__main__":
     for ligne in position_initiale():
         print(ligne)

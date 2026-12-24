@@ -2,7 +2,7 @@
 import pygame as py
 import sys
 
-from board import position_initiale, coups_piece
+from board import position_initiale, coups_piece, jouer_coup
 
 # INITIALISATION
 py.init()
@@ -134,9 +134,7 @@ def main():
 
                     if case in coups_possibles:
                         # 2e clic sur une case valide : on déplace la pièce
-                        l0, c0 = case_selectionnee
-                        board[ligne][colonne] = board[l0][c0]
-                        board[l0][c0] = None
+                        jouer_coup(board, case_selectionnee, case)
                         tour = "b" if tour == "w" else "w"
                         case_selectionnee = None
                         coups_possibles = []

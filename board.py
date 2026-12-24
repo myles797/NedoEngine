@@ -31,7 +31,90 @@ def coups_cavalier(board,ligne,colonne):
                 coups.append((l, c))
     return coups
 
+DEPLACEMENTS_CAVALIER = [(-2, -1), (-2, 1), (-1, -2), (-1, 2),
+                         (1, -2), (1, 2), (2, -1), (2, 1)]
+DEPLACEMENTS_ROI = [(-1, -1), (-1, 0), (-1, 1), (0, -1),
+                    (0, 1), (1, -1), (1, 0), (1, 1)]
+DIRECTIONS_TOUR = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+DIRECTIONS_FOU = [(-1, -1), (-1, 1), (1, -1), (1, 1)]
+DIRECTIONS_DAME = DIRECTIONS_TOUR + DIRECTIONS_FOU
+
+
+def coups_sauteurs(board, ligne, colonne, deplacements):
+    """Cavalier et roi : on teste chaque case d'arrivée une seule fois."""
+    couleur = board[ligne][colonne][0]
+    coups = []
+    for dl, dc in deplacements:
+        l, c = ligne + dl, colonne + dc
+        if 0 <= l < 8 and 0 <= c < 8:
+            cible = board[l][c]
+            if cible is None or cible[0] != couleur:
+                coups.append((l, c))
+    return coups
+
+
+def coups_glissants(board, ligne, colonne, directions):
+    """Tour, fou, dame : on avance dans chaque direction jusqu'à un obstacle."""
+    couleur = board[ligne][colonne][0]
+    coups = []
+    for dl, dc in directions:
+        l, c = ligne + dl, colonne + dc
+        while 0 <= l < 8 and 0 <= c < 8:
+            cible = board[l][c]
+            if cible is None:
+                coups.append((l, c))          # case vide : on continue
+            else:
+                if cible[0] != couleur:
+                    coups.append((l, c))      # on peut capturer l'adversaire
+                break                         # dans tous les cas on s'arrête
+            l, c = l + dl, c + dc
+    return coups
+
+
+def coups_pion(board, ligne, colonne):
+    """Avance de 1 (ou 2 au départ) si libre, capture en diagonale."""
+    couleur = board[ligne][colonne][0]
+    sens = -1 if couleur == "w" else 1        # les blancs montent (ligne -1)
+    ligne_depart = 6 if couleur == "w" else 1
+    coups = []
+
+    l = ligne + sens
+    if 0 <= l < 8:
+        if board[l][colonne] is None:         # avancer : la case doit être vide
+            coups.append((l, colonne))
+            l2 = ligne + 2 * sens
+            if ligne == ligne_depart and board[l2][colonne] is None:
+                coups.append((l2, colonne))
+        for dc in (-1, 1):                    # captures : adversaire obligatoire
+            c = colonne + dc
+            if 0 <= c < 8:
+                cible = board[l][c]
+                if cible is not None and cible[0] != couleur:
+                    coups.append((l, c))
+    return coups
+
+
+def coups_piece(board, ligne, colonne):
+    """Choisit la bonne fonction selon le type de la pièce."""
+    type_piece = board[ligne][colonne][1]
+    if type_piece == "P":
+        return coups_pion(board, ligne, colonne)
+    if type_piece == "N":
+        return coups_sauteurs(board, ligne, colonne, DEPLACEMENTS_CAVALIER)
+    if type_piece == "K":
+        return coups_sauteurs(board, ligne, colonne, DEPLACEMENTS_ROI)
+    if type_piece == "R":
+        return coups_glissants(board, ligne, colonne, DIRECTIONS_TOUR)
+    if type_piece == "B":
+        return coups_glissants(board, ligne, colonne, DIRECTIONS_FOU)
+    return coups_glissants(board, ligne, colonne, DIRECTIONS_DAME)  # "Q"
+
 if __name__ == "__main__":
     for ligne in position_initiale():
         print(ligne)
         print(coups_cavalier(position_initiale(), 7, 1))
+        b = position_initiale()
+        print(coups_piece(b, 6, 4))  # pion e2 -> [(5, 4), (4, 4)]
+        print(coups_piece(b, 7, 1))  # cavalier -> [(5, 0), (5, 2)]
+        print(coups_piece(b, 7, 0))  # tour -> []
+        print(coups_piece(b, 7, 4))  # roi -> []

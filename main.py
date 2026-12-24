@@ -2,7 +2,7 @@
 import pygame as py
 import sys
 
-from board import position_initiale
+from board import position_initiale, coups_piece
 
 # INITIALISATION
 py.init()
@@ -79,12 +79,44 @@ def dessiner_pieces(fenetre):
 
                 fenetre.blit(images[piece], (x, y))
 
+# Source : Claude (IA), 21/12/2026
+def pixel_vers_case(x, y):
+    """Convertit un clic (x, y) en (ligne, colonne), ou None hors plateau."""
+    colonne = (x - DEPART_X) // TAILLE_CASE
+    ligne = (y - DEPART_Y) // TAILLE_CASE
+    if 0 <= ligne < 8 and 0 <= colonne < 8:
+        return ligne, colonne
+    return None
+
+
+def dessiner_surbrillance(fenetre, case_selectionnee, coups_possibles):
+    """Colore la case sélectionnée et marque les coups possibles."""
+    if case_selectionnee is None:
+        return
+
+    # surface semi-transparente (le 4e nombre est la transparence)
+    voile = py.Surface((TAILLE_CASE, TAILLE_CASE), py.SRCALPHA)
+    voile.fill((255, 255, 0, 120))
+
+    ligne, colonne = case_selectionnee
+    fenetre.blit(voile, (DEPART_X + colonne * TAILLE_CASE,
+                         DEPART_Y + ligne * TAILLE_CASE))
+
+    for ligne, colonne in coups_possibles:
+        centre = (DEPART_X + colonne * TAILLE_CASE + TAILLE_CASE // 2,
+                  DEPART_Y + ligne * TAILLE_CASE + TAILLE_CASE // 2)
+        py.draw.circle(fenetre, JAUNE, centre, 15)
 
 # MAIN LOOP
+# Source : Claude (IA), 21/12/2026
 def main():
 
     clock = py.time.Clock()
     jouer = True
+
+    case_selectionnee = None   # (ligne, colonne) de la pièce choisie
+    coups_possibles = []       # cases où elle peut aller
+    tour = "w"                 # "w" = aux blancs de jouer, "b" = aux noirs
 
     while jouer:
 
@@ -94,10 +126,36 @@ def main():
             if event.type == py.QUIT:
                 jouer = False
 
+            elif event.type == py.MOUSEBUTTONDOWN and event.button == 1:
+                case = pixel_vers_case(*event.pos)
+
+                if case is not None:
+                    ligne, colonne = case
+
+                    if case in coups_possibles:
+                        # 2e clic sur une case valide : on déplace la pièce
+                        l0, c0 = case_selectionnee
+                        board[ligne][colonne] = board[l0][c0]
+                        board[l0][c0] = None
+                        tour = "b" if tour == "w" else "w"
+                        case_selectionnee = None
+                        coups_possibles = []
+
+                    elif board[ligne][colonne] is not None and board[ligne][colonne][0] == tour:
+                        # clic sur une de ses pièces : on la sélectionne
+                        case_selectionnee = case
+                        coups_possibles = coups_piece(board, ligne, colonne)
+
+                    else:
+                        # clic ailleurs : on désélectionne
+                        case_selectionnee = None
+                        coups_possibles = []
+
         # DRAW
         scr.fill(BLANC)
 
         dessiner_echiquier(scr)
+        dessiner_surbrillance(scr, case_selectionnee, coups_possibles)
         dessiner_pieces(scr)
 
         # UPDATE DISPLAY

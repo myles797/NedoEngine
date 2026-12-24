@@ -137,6 +137,72 @@ def annuler_coup(board, info):
     board[l0][c0] = piece             # la pièce d'origine (un pion si promotion)
     board[l1][c1] = capturee          # la pièce capturée, ou None
 
+def dans_plateau(l, c):
+    return 0 <= l < 8 and 0 <= c < 8
+
+
+def case_attaquee(board, ligne, colonne, par):
+    """True si la case est attaquée par une pièce de la couleur `par`."""
+    # pions : on cherche un pion ennemi "derrière" la case
+    sens = 1 if par == "w" else -1
+    for dc in (-1, 1):
+        l, c = ligne + sens, colonne + dc
+        if dans_plateau(l, c) and board[l][c] == par + "P":
+            return True
+
+    # cavaliers et roi
+    for dl, dc in DEPLACEMENTS_CAVALIER:
+        l, c = ligne + dl, colonne + dc
+        if dans_plateau(l, c) and board[l][c] == par + "N":
+            return True
+    for dl, dc in DEPLACEMENTS_ROI:
+        l, c = ligne + dl, colonne + dc
+        if dans_plateau(l, c) and board[l][c] == par + "K":
+            return True
+
+    # tour/dame (lignes) puis fou/dame (diagonales)
+    for directions, glisseur in ((DIRECTIONS_TOUR, "R"), (DIRECTIONS_FOU, "B")):
+        for dl, dc in directions:
+            l, c = ligne + dl, colonne + dc
+            while dans_plateau(l, c):
+                if board[l][c] is not None:
+                    if board[l][c] in (par + glisseur, par + "Q"):
+                        return True
+                    break                     # une pièce bloque la ligne
+                l, c = l + dl, c + dc
+    return False
+
+
+def trouver_roi(board, couleur):
+    for ligne in range(8):
+        for colonne in range(8):
+            if board[ligne][colonne] == couleur + "K":
+                return ligne, colonne
+    return None
+
+
+def en_echec(board, couleur):
+    roi = trouver_roi(board, couleur)
+    if roi is None:
+        return False
+    adversaire = "b" if couleur == "w" else "w"
+    return case_attaquee(board, roi[0], roi[1], adversaire)
+
+
+def coups_legaux(board, couleur):
+    """Liste de (depart, arrivee) qui ne laissent pas son roi en échec."""
+    legaux = []
+    for ligne in range(8):
+        for colonne in range(8):
+            piece = board[ligne][colonne]
+            if piece is not None and piece[0] == couleur:
+                for arrivee in coups_piece(board, ligne, colonne):
+                    info = jouer_coup(board, (ligne, colonne), arrivee)
+                    if not en_echec(board, couleur):
+                        legaux.append(((ligne, colonne), arrivee))
+                    annuler_coup(board, info)
+    return legaux
+
 if __name__ == "__main__":
     for ligne in position_initiale():
         print(ligne)
@@ -146,3 +212,19 @@ if __name__ == "__main__":
         print(coups_piece(b, 7, 1))  # cavalier -> [(5, 0), (5, 2)]
         print(coups_piece(b, 7, 0))  # tour -> []
         print(coups_piece(b, 7, 4))  # roi -> []
+        import copy
+        b = position_initiale()
+        avant = copy.deepcopy(b)
+        info = jouer_coup(b, (6, 4), (4, 4))   # e2-e4
+        print(b == avant)                      # False : le plateau a changé
+        annuler_coup(b, info)
+        print(b == avant)                      # True : retour à l'identique
+        b = position_initiale()
+        print(len(coups_legaux(b, "w")))      # 20
+
+        # mat du berger inversé : le « mat du fou »
+        for dep, arr in [((6, 5), (5, 5)), ((1, 4), (3, 4)),
+                        ((6, 6), (4, 6)), ((0, 3), (4, 7))]:
+            jouer_coup(b, dep, arr)
+        print(coups_legaux(b, "w"))           # []
+        print(en_echec(b, "w"))               # True

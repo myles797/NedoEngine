@@ -109,45 +109,73 @@ def dessiner_surbrillance(fenetre, case_selectionnee, coups_possibles):
 
 # MAIN LOOP
 # Source : Claude (IA), 21/12/2026
+# Source : Claude (IA), 21/12/2026
 def main():
 
     clock = py.time.Clock()
     jouer = True
 
-    case_selectionnee = None   # (ligne, colonne) de la pièce choisie
-    coups_possibles = []       # cases où elle peut aller
-    tour = "w"                 # "w" = aux blancs de jouer, "b" = aux noirs
+    case_selectionnee = None
+    coups_possibles = []
+    tour = "w"
+    legaux = coups_legaux(board, tour)   # [(depart, arrivee), ...]
+    message = ""
+    fin = False
 
     while jouer:
 
-        # EVENTS
         for event in py.event.get():
 
             if event.type == py.QUIT:
                 jouer = False
 
-            elif event.type == py.MOUSEBUTTONDOWN and event.button == 1:
+            elif event.type == py.MOUSEBUTTONDOWN and event.button == 1 and not fin:
                 case = pixel_vers_case(*event.pos)
 
                 if case is not None:
                     ligne, colonne = case
 
                     if case in coups_possibles:
-                        # 2e clic sur une case valide : on déplace la pièce
                         jouer_coup(board, case_selectionnee, case)
                         tour = "b" if tour == "w" else "w"
                         case_selectionnee = None
                         coups_possibles = []
 
+                        # on calcule l'état de la partie pour le joueur suivant
+                        legaux = coups_legaux(board, tour)
+                        if not legaux:
+                            fin = True
+                            if en_echec(board, tour):
+                                gagnant = "noirs" if tour == "w" else "blancs"
+                                message = f"Échec et mat ! Les {gagnant} gagnent."
+                            else:
+                                message = "Pat : match nul."
+                        elif en_echec(board, tour):
+                            message = "Échec !"
+                        else:
+                            message = ""
+
                     elif board[ligne][colonne] is not None and board[ligne][colonne][0] == tour:
-                        # clic sur une de ses pièces : on la sélectionne
                         case_selectionnee = case
-                        coups_possibles = coups_piece(board, ligne, colonne)
+                        coups_possibles = [a for d, a in legaux if d == case]
 
                     else:
-                        # clic ailleurs : on désélectionne
                         case_selectionnee = None
                         coups_possibles = []
+
+        scr.fill(BLANC)
+
+        dessiner_echiquier(scr)
+        dessiner_surbrillance(scr, case_selectionnee, coups_possibles)
+        dessiner_pieces(scr)
+        if message:
+            scr.blit(police.render(message, True, NOIR), (DEPART_X, 30))
+
+        py.display.flip()
+        clock.tick(60)
+
+    py.quit()
+    sys.exit()
 
         # DRAW
         scr.fill(BLANC)

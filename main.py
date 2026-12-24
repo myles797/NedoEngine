@@ -1,8 +1,7 @@
-
 import pygame as py
 import sys
 
-from board import position_initiale, coups_piece, jouer_coup
+from board import position_initiale, coups_legaux, en_echec, jouer_coup
 
 # INITIALISATION
 py.init()
@@ -26,8 +25,6 @@ NOIR = (0, 0, 0)
 MARRON = (139, 69, 19)
 JAUNE = (255, 255, 0)
 
-
-
 theme_BLEU_BANC = ((218, 223, 226), (139, 160, 171))
 theme_MARRON_BEIGE = ((235, 213, 179), (179, 136, 100))
 
@@ -35,6 +32,9 @@ theme_MARRON_BEIGE = ((235, 213, 179), (179, 136, 100))
 scr = py.display.set_mode((LARGEUR, HAUTEUR))
 py.display.set_caption("Chess Engine")
 py.display.set_icon(ICON)
+
+# POLICE (pour les messages : échec, mat, pat)
+police = py.font.SysFont(None, 50)
 
 # une image par pièce, chargée une seule fois
 images = {}
@@ -45,6 +45,7 @@ for couleur in ["w", "b"]:
         images[nom] = py.transform.smoothscale(image, (TAILLE_CASE, TAILLE_CASE))
 
 board = position_initiale()
+
 
 # DRAW CHESSBOARD
 def dessiner_echiquier(fenetre):
@@ -79,6 +80,7 @@ def dessiner_pieces(fenetre):
 
                 fenetre.blit(images[piece], (x, y))
 
+
 # Source : Claude (IA), 21/12/2026
 def pixel_vers_case(x, y):
     """Convertit un clic (x, y) en (ligne, colonne), ou None hors plateau."""
@@ -89,6 +91,7 @@ def pixel_vers_case(x, y):
     return None
 
 
+# Source : Claude (IA), 21/12/2026
 def dessiner_surbrillance(fenetre, case_selectionnee, coups_possibles):
     """Colore la case sélectionnée et marque les coups possibles."""
     if case_selectionnee is None:
@@ -107,8 +110,8 @@ def dessiner_surbrillance(fenetre, case_selectionnee, coups_possibles):
                   DEPART_Y + ligne * TAILLE_CASE + TAILLE_CASE // 2)
         py.draw.circle(fenetre, JAUNE, centre, 15)
 
+
 # MAIN LOOP
-# Source : Claude (IA), 21/12/2026
 # Source : Claude (IA), 21/12/2026
 def main():
 
@@ -124,6 +127,7 @@ def main():
 
     while jouer:
 
+        # EVENTS
         for event in py.event.get():
 
             if event.type == py.QUIT:
@@ -163,6 +167,7 @@ def main():
                         case_selectionnee = None
                         coups_possibles = []
 
+        # DRAW
         scr.fill(BLANC)
 
         dessiner_echiquier(scr)
@@ -170,19 +175,6 @@ def main():
         dessiner_pieces(scr)
         if message:
             scr.blit(police.render(message, True, NOIR), (DEPART_X, 30))
-
-        py.display.flip()
-        clock.tick(60)
-
-    py.quit()
-    sys.exit()
-
-        # DRAW
-        scr.fill(BLANC)
-
-        dessiner_echiquier(scr)
-        dessiner_surbrillance(scr, case_selectionnee, coups_possibles)
-        dessiner_pieces(scr)
 
         # UPDATE DISPLAY
         py.display.flip()

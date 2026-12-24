@@ -2,6 +2,7 @@ import pygame as py
 import sys
 
 from board import position_initiale, coups_legaux, en_echec, jouer_coup
+from engine import meilleur_coup
 
 # INITIALISATION
 py.init()
@@ -15,6 +16,10 @@ TAILLE_ECHIQUIER = TAILLE_CASE * 8
 # POSITION DE L'ECHIQUIER (CENTRE)
 DEPART_X = (LARGEUR - TAILLE_ECHIQUIER) // 2
 DEPART_Y = (HAUTEUR - TAILLE_ECHIQUIER) // 2
+
+# ORDINATEUR
+COULEUR_IA = "b"      # l'ordinateur joue les noirs ("w" pour les blancs, None pour 2 joueurs)
+PROFONDEUR_IA = 2     # 2 = rapide, 3 = plus fort mais plus lent
 
 # IMAGE
 ICON = py.image.load('ressources/icon.png')
@@ -111,6 +116,20 @@ def dessiner_surbrillance(fenetre, case_selectionnee, coups_possibles):
         py.draw.circle(fenetre, JAUNE, centre, 15)
 
 
+# Source : Claude (IA), 21/12/2026
+def etat_partie(tour):
+    """Renvoie (legaux, fin, message) pour le joueur dont c'est le tour."""
+    legaux = coups_legaux(board, tour)
+    if not legaux:
+        if en_echec(board, tour):
+            gagnant = "noirs" if tour == "w" else "blancs"
+            return legaux, True, f"Echec et mat ! Les {gagnant} gagnent."
+        return legaux, True, "Pat : match nul."
+    if en_echec(board, tour):
+        return legaux, False, "Echec !"
+    return legaux, False, ""
+
+
 # MAIN LOOP
 # Source : Claude (IA), 21/12/2026
 def main():
@@ -121,9 +140,7 @@ def main():
     case_selectionnee = None
     coups_possibles = []
     tour = "w"
-    legaux = coups_legaux(board, tour)   # [(depart, arrivee), ...]
-    message = ""
-    fin = False
+    legaux, fin, message = etat_partie(tour)
 
     while jouer:
 
@@ -133,7 +150,8 @@ def main():
             if event.type == py.QUIT:
                 jouer = False
 
-            elif event.type == py.MOUSEBUTTONDOWN and event.button == 1 and not fin:
+            elif (event.type == py.MOUSEBUTTONDOWN and event.button == 1
+                  and not fin and tour != COULEUR_IA):
                 case = pixel_vers_case(*event.pos)
 
                 if case is not None:
@@ -144,20 +162,7 @@ def main():
                         tour = "b" if tour == "w" else "w"
                         case_selectionnee = None
                         coups_possibles = []
-
-                        # on calcule l'état de la partie pour le joueur suivant
-                        legaux = coups_legaux(board, tour)
-                        if not legaux:
-                            fin = True
-                            if en_echec(board, tour):
-                                gagnant = "noirs" if tour == "w" else "blancs"
-                                message = f"Échec et mat ! Les {gagnant} gagnent."
-                            else:
-                                message = "Pat : match nul."
-                        elif en_echec(board, tour):
-                            message = "Échec !"
-                        else:
-                            message = ""
+                        legaux, fin, message = etat_partie(tour)
 
                     elif board[ligne][colonne] is not None and board[ligne][colonne][0] == tour:
                         case_selectionnee = case
@@ -178,6 +183,17 @@ def main():
 
         # UPDATE DISPLAY
         py.display.flip()
+
+        # TOUR DE L'ORDINATEUR (après l'affichage, pour voir le coup du joueur)
+        if jouer and not fin and tour == COULEUR_IA:
+            scr.blit(police.render("L'ordinateur réfléchit...", True, NOIR),
+                     (DEPART_X, 950))
+            py.display.flip()
+
+            depart, arrivee = meilleur_coup(board, tour, PROFONDEUR_IA)
+            jouer_coup(board, depart, arrivee)
+            tour = "b" if tour == "w" else "w"
+            legaux, fin, message = etat_partie(tour)
 
         # FPS
         clock.tick(60)

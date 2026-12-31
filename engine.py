@@ -10,6 +10,7 @@ MAT = 100000        # score d'un mat (très supérieur à tout avantage matérie
 INFINI = 10 ** 9
 
 
+<<<<<<< HEAD
 # Source : Claude (IA), 21/12/2026
 def evaluer(board, couleur):
     """Score de la position du point de vue de `couleur` (positif = avantage)."""
@@ -20,6 +21,18 @@ def evaluer(board, couleur):
             if piece is None:
                 continue
 
+=======
+
+def evaluer(board, couleur):
+    """Score de la position du point de vue de `couleur` (positif = avantage)."""
+    score = 0
+    for ligne in range(8):
+        for colonne in range(8):
+            piece = board[ligne][colonne]
+            if piece is None:
+                continue
+
+>>>>>>> ebec120e1f27b4b941424281c51ebae534fcd58d
             valeur = VALEURS[piece[1]]
 
             # petit bonus pour les pions avancés et les pièces centralisées
@@ -34,6 +47,7 @@ def evaluer(board, couleur):
     return score
 
 
+<<<<<<< HEAD
 # Source : Claude (IA), 21/12/2026
 def trier_coups(board, coups):
     """Met les captures en premier (plus on capture gros, mieux c'est).
@@ -62,6 +76,36 @@ def negamax(board, couleur, profondeur, alpha, beta):
     if profondeur == 0:
         return evaluer(board, couleur)
 
+=======
+
+def trier_coups(board, coups):
+    """Met les captures en premier (plus on capture gros, mieux c'est).
+    Un bon ordre fait couper beaucoup plus de branches à l'alpha-bêta."""
+    def priorite(coup):
+        cible = board[coup[1][0]][coup[1][1]]
+        return VALEURS[cible[1]] if cible is not None else 0
+    return sorted(coups, key=priorite, reverse=True)
+
+
+
+def negamax(board, couleur, profondeur, alpha, beta):
+    """Meilleur score que `couleur` peut garantir, avec élagage alpha-bêta.
+
+    Idée du negamax : le score d'un joueur est l'opposé de celui de l'autre,
+    donc une seule fonction suffit pour les blancs et les noirs.
+    """
+    legaux = coups_legaux(board, couleur)
+
+    if not legaux:
+        if en_echec(board, couleur):
+            # mat ; "+ profondeur" : un mat rapide vaut plus qu'un mat lointain
+            return -(MAT + profondeur)
+        return 0                      # pat : nulle
+
+    if profondeur == 0:
+        return evaluer(board, couleur)
+
+>>>>>>> ebec120e1f27b4b941424281c51ebae534fcd58d
     adversaire = "b" if couleur == "w" else "w"
     meilleur = -INFINI
 
@@ -80,7 +124,11 @@ def negamax(board, couleur, profondeur, alpha, beta):
     return meilleur
 
 
+<<<<<<< HEAD
 # Source : Claude (IA), 21/12/2026
+=======
+
+>>>>>>> ebec120e1f27b4b941424281c51ebae534fcd58d
 def meilleur_coup(board, couleur, profondeur):
     """Renvoie le meilleur coup (depart, arrivee) pour `couleur`, ou None."""
     adversaire = "b" if couleur == "w" else "w"

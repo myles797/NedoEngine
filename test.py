@@ -5,7 +5,11 @@ from board import (position_initiale, charger_fen, coups_legaux,
                    jouer_coup, annuler_coup)
 
 
+<<<<<<< HEAD
 # Source : Claude (IA), 21/12/2026
+=======
+
+>>>>>>> ebec120e1f27b4b941424281c51ebae534fcd58d
 def perft(board, couleur, profondeur):
     """Compte les positions atteignables en `profondeur` demi-coups."""
     if profondeur == 0:
@@ -24,7 +28,11 @@ def perft(board, couleur, profondeur):
     return total
 
 
+<<<<<<< HEAD
 # Source : Claude (IA), 21/12/2026
+=======
+
+>>>>>>> ebec120e1f27b4b941424281c51ebae534fcd58d
 def perft_divide(board, couleur, profondeur):
     """Affiche le nombre de positions pour chaque coup de départ (aide au débogage)."""
     adversaire = "b" if couleur == "w" else "w"

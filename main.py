@@ -55,6 +55,22 @@ py.display.set_icon(ICON)
 police = py.font.SysFont(None, 50)
 petite_police = py.font.SysFont(None, 30)
 
+# ==================================================
+# PANNEAU LATERAL
+# ==================================================
+
+COULEUR_PANNEAU = (30, 41, 59)
+COULEUR_BOUTON = (51, 65, 85)
+COULEUR_BOUTON_SURVOL = (56, 189, 248)
+COULEUR_TEXTE = (241, 245, 249)
+
+# Position des boutons
+BOUTON_ANNULER = py.Rect(1175, 850, 90, 45)
+BOUTON_REFAIRE = py.Rect(1275, 850, 90, 45)
+BOUTON_NOUVELLE_PARTIE = py.Rect(1175, 910, 190, 45)
+
+police_historique = py.font.SysFont("arial", 22)
+police_panneau = py.font.SysFont("arial", 30, bold=True)
 
 # ==================================================
 # CHARGEMENT DES PIECES
@@ -254,7 +270,194 @@ def dessiner_message(fenetre, message):
         )
 
 
-def dessiner_interface(fenetre, case_selectionnee, coups_possibles, message):
+def dessiner_panneau(fenetre, historique, annules, tour, fin):
+    """Dessine le panneau latéral et l'historique des coups."""
+
+    # Fond du panneau
+    panneau = py.Rect(1160, 70, 230, 900)
+
+    py.draw.rect(
+        fenetre,
+        COULEUR_PANNEAU,
+        panneau,
+        border_radius=14
+    )
+
+    # Titre
+    titre = police_panneau.render(
+        "NedoEngine",
+        True,
+        COULEUR_TEXTE
+    )
+
+    fenetre.blit(titre, (1180, 100))
+
+    # Ligne de séparation
+    py.draw.line(
+        fenetre,
+        (71, 85, 105),
+        (1180, 150),
+        (1370, 150),
+        2
+    )
+
+    # Etat de la partie
+    if fin:
+        texte_tour = "Partie terminee"
+    elif tour == "w":
+        texte_tour = "Aux blancs de jouer"
+    else:
+        texte_tour = "Aux noirs de jouer"
+
+    texte = police_historique.render(
+        texte_tour,
+        True,
+        (56, 189, 248)
+    )
+
+    fenetre.blit(texte, (1180, 175))
+
+    # Historique
+    texte = police_historique.render(
+        "HISTORIQUE",
+        True,
+        COULEUR_TEXTE
+    )
+
+    fenetre.blit(texte, (1180, 235))
+
+    # Notation des coups
+    colonnes = "abcdefgh"
+
+    lettres = {
+        "N": "C",
+        "B": "F",
+        "R": "T",
+        "Q": "D",
+        "K": "R"
+    }
+
+    def notation_coup(info):
+
+        depart = info[0]
+        arrivee = info[1]
+        piece = info[2]
+        capturee = info[3]
+
+        # Coordonnées de départ et d'arrivée
+        debut = colonnes[depart[1]] + str(8 - depart[0])
+        fin_coup = colonnes[arrivee[1]] + str(8 - arrivee[0])
+
+        # Les pions n'ont pas de lettre
+        symbole = "" if piece[1] == "P" else lettres[piece[1]]
+
+        # Capture ou déplacement simple
+        separateur = "x" if capturee is not None else ""
+
+        return symbole + debut + separateur + fin_coup
+
+    # Affichage des coups
+    hauteur_ligne = 38
+    premier = max(0, ((len(historique) - 1) // 2 - 13) * 2)
+
+    for i in range(premier, len(historique), 2):
+
+        numero = i // 2 + 1
+        y = 280 + ((i - premier) // 2) * hauteur_ligne
+
+        # Fond alterné
+        if numero % 2 == 0:
+            py.draw.rect(
+                fenetre,
+                (41, 54, 72),
+                (1175, y - 3, 200, hauteur_ligne),
+                border_radius=5
+            )
+
+        # Numéro du tour
+        numero_texte = police_historique.render(
+            str(numero) + ".",
+            True,
+            (148, 163, 184)
+        )
+
+        fenetre.blit(numero_texte, (1182, y))
+
+        # Coup des blancs
+        coup_blanc = police_historique.render(
+            notation_coup(historique[i]),
+            True,
+            (245, 245, 245)
+        )
+
+        fenetre.blit(coup_blanc, (1220, y))
+
+        # Coup des noirs
+        if i + 1 < len(historique):
+
+            coup_noir = police_historique.render(
+                notation_coup(historique[i + 1]),
+                True,
+                (148, 163, 184)
+            )
+
+            fenetre.blit(coup_noir, (1300, y))
+
+    # Boutons
+    souris = py.mouse.get_pos()
+
+    boutons = [
+        (BOUTON_ANNULER, "Annuler", bool(historique) and not fin),
+        (BOUTON_REFAIRE, "Refaire", bool(annules) and not fin),
+        (BOUTON_NOUVELLE_PARTIE, "Nouvelle partie", True)
+    ]
+
+    for rectangle, texte, actif in boutons:
+
+        if not actif:
+            couleur = (45, 55, 70)
+        elif rectangle.collidepoint(souris):
+            couleur = COULEUR_BOUTON_SURVOL
+        else:
+            couleur = COULEUR_BOUTON
+
+        py.draw.rect(
+            fenetre,
+            couleur,
+            rectangle,
+            border_radius=8
+        )
+
+        couleur_texte = (
+            (30, 41, 59)
+            if actif and rectangle.collidepoint(souris)
+            else (120, 135, 150)
+            if not actif
+            else COULEUR_TEXTE
+        )
+
+        rendu = police_historique.render(
+            texte,
+            True,
+            couleur_texte
+        )
+
+        fenetre.blit(
+            rendu,
+            rendu.get_rect(center=rectangle.center)
+        )
+
+
+def dessiner_interface(
+    fenetre,
+    case_selectionnee,
+    coups_possibles,
+    message,
+    historique,
+    annules,
+    tour,
+    fin
+):
 
     fenetre.fill(BLANC)
 
@@ -268,9 +471,18 @@ def dessiner_interface(fenetre, case_selectionnee, coups_possibles, message):
 
     dessiner_pieces(fenetre)
 
+    # Garde ici ton appel à la barre d'évaluation
     dessiner_evaluation(fenetre)
 
     dessiner_message(fenetre, message)
+
+    dessiner_panneau(
+        fenetre,
+        historique,
+        annules,
+        tour,
+        fin
+    )
 
 
 # ==================================================
@@ -400,6 +612,7 @@ def retablir_dernier_coup(historique, annules, tour):
 # PROGRAMME PRINCIPAL
 # ==================================================
 
+
 def main():
 
     clock = py.time.Clock()
@@ -428,8 +641,75 @@ def main():
         for event in py.event.get():
 
             if event.type == py.QUIT:
-
                 jouer = False
+
+            # --------------------------------------
+            # BOUTON ANNULER
+            # --------------------------------------
+
+            elif (
+                event.type == py.MOUSEBUTTONDOWN
+                and event.button == 1
+                and BOUTON_ANNULER.collidepoint(event.pos)
+            ):
+
+                if historique_des_coups and not fin:
+
+                    tour = annuler_dernier_coup(
+                        historique_des_coups,
+                        coups_annules,
+                        tour
+                    )
+
+                    case_selectionnee = None
+                    coups_possibles = []
+
+                    legaux, fin, message = etat_partie(tour)
+
+            # --------------------------------------
+            # BOUTON REFAIRE
+            # --------------------------------------
+
+            elif (
+                event.type == py.MOUSEBUTTONDOWN
+                and event.button == 1
+                and BOUTON_REFAIRE.collidepoint(event.pos)
+            ):
+
+                if coups_annules and not fin:
+
+                    tour = retablir_dernier_coup(
+                        historique_des_coups,
+                        coups_annules,
+                        tour
+                    )
+
+                    case_selectionnee = None
+                    coups_possibles = []
+
+                    legaux, fin, message = etat_partie(tour)
+
+            # --------------------------------------
+            # NOUVELLE PARTIE
+            # --------------------------------------
+
+            elif (
+                event.type == py.MOUSEBUTTONDOWN
+                and event.button == 1
+                and BOUTON_NOUVELLE_PARTIE.collidepoint(event.pos)
+            ):
+
+                board[:] = position_initiale()
+
+                historique_des_coups.clear()
+                coups_annules.clear()
+
+                tour = "w"
+
+                case_selectionnee = None
+                coups_possibles = []
+
+                legaux, fin, message = etat_partie(tour)
 
             # --------------------------------------
             # ANNULER UN COUP : FLECHE GAUCHE
@@ -554,7 +834,7 @@ def main():
                         )
 
                         # Nouvelle branche de l'historique
-                        coups_annules = []
+                        coups_annules.clear()
 
                         tour = changer_tour(tour)
 
@@ -591,7 +871,11 @@ def main():
             scr,
             case_selectionnee,
             coups_possibles,
-            message
+            message,
+            historique_des_coups,
+            coups_annules,
+            tour,
+            fin
         )
 
         # Affichage du message de réflexion
@@ -631,6 +915,7 @@ def main():
 
     py.quit()
     sys.exit()
+
 
 
 # ==================================================

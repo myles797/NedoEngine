@@ -40,7 +40,7 @@ def position_initiale():
     return board
 
 
-# Source : Claude (IA), 21/12/2026
+
 def charger_fen(fen):
     """Construit une position à partir d'une notation FEN.
     Renvoie (board, couleur_qui_joue). Utile pour tester des positions précises."""
@@ -73,7 +73,7 @@ def charger_fen(fen):
 # Jouer / annuler un coup
 # ---------------------------------------------------------------------------
 
-# Source : Claude (IA), 21/12/2026
+
 def jouer_coup(board, depart, arrivee):
     """Joue le coup (modifie le plateau) et renvoie de quoi l'annuler."""
     l0, c0 = depart
@@ -125,7 +125,7 @@ def jouer_coup(board, depart, arrivee):
     return (depart, arrivee, piece, capturee, special, anciens)
 
 
-# Source : Claude (IA), 21/12/2026
+
 def annuler_coup(board, info):
     """Remet le plateau et l'état comme avant le coup décrit par info."""
     depart, arrivee, piece, capturee, special, anciens = info
@@ -280,7 +280,7 @@ def en_echec(board, couleur):
     return case_attaquee(board, roi[0], roi[1], adversaire)
 
 
-# Source : Claude (IA), 21/12/2026
+
 def coups_roque(board, couleur):
     """Cases d'arrivée du roi pour les roques possibles (déjà vérifiés légaux)."""
     ligne = 7 if couleur == "w" else 0

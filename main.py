@@ -86,7 +86,7 @@ def dessiner_pieces(fenetre):
                 fenetre.blit(images[piece], (x, y))
 
 
-# Source : Claude (IA), 21/12/2026
+
 def pixel_vers_case(x, y):
     """Convertit un clic (x, y) en (ligne, colonne), ou None hors plateau."""
     colonne = (x - DEPART_X) // TAILLE_CASE
@@ -96,7 +96,7 @@ def pixel_vers_case(x, y):
     return None
 
 
-# Source : Claude (IA), 21/12/2026
+
 def dessiner_surbrillance(fenetre, case_selectionnee, coups_possibles):
     """Colore la case sélectionnée et marque les coups possibles."""
     if case_selectionnee is None:
@@ -116,7 +116,7 @@ def dessiner_surbrillance(fenetre, case_selectionnee, coups_possibles):
         py.draw.circle(fenetre, JAUNE, centre, 15)
 
 
-# Source : Claude (IA), 21/12/2026
+
 def etat_partie(tour):
     """Renvoie (legaux, fin, message) pour le joueur dont c'est le tour."""
     legaux = coups_legaux(board, tour)
@@ -131,7 +131,7 @@ def etat_partie(tour):
 
 
 # MAIN LOOP
-# Source : Claude (IA), 21/12/2026
+
 def main():
 
     clock = py.time.Clock()

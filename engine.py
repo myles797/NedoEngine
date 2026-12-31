@@ -10,7 +10,7 @@ MAT = 100000        # score d'un mat (très supérieur à tout avantage matérie
 INFINI = 10 ** 9
 
 
-# Source : Claude (IA), 21/12/2026
+
 def evaluer(board, couleur):
     """Score de la position du point de vue de `couleur` (positif = avantage)."""
     score = 0
@@ -34,7 +34,7 @@ def evaluer(board, couleur):
     return score
 
 
-# Source : Claude (IA), 21/12/2026
+
 def trier_coups(board, coups):
     """Met les captures en premier (plus on capture gros, mieux c'est).
     Un bon ordre fait couper beaucoup plus de branches à l'alpha-bêta."""
@@ -44,7 +44,7 @@ def trier_coups(board, coups):
     return sorted(coups, key=priorite, reverse=True)
 
 
-# Source : Claude (IA), 21/12/2026
+
 def negamax(board, couleur, profondeur, alpha, beta):
     """Meilleur score que `couleur` peut garantir, avec élagage alpha-bêta.
 
@@ -80,7 +80,6 @@ def negamax(board, couleur, profondeur, alpha, beta):
     return meilleur
 
 
-# Source : Claude (IA), 21/12/2026
 def meilleur_coup(board, couleur, profondeur):
     """Renvoie le meilleur coup (depart, arrivee) pour `couleur`, ou None."""
     adversaire = "b" if couleur == "w" else "w"

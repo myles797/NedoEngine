@@ -1,7 +1,7 @@
 import pygame as py
 import sys
 
-from board import position_initiale, coups_legaux, en_echec, jouer_coup
+from board import position_initiale, coups_legaux, en_echec, jouer_coup,annuler_coup
 from engine import meilleur_coup
 
 # INITIALISATION
@@ -86,7 +86,7 @@ def dessiner_pieces(fenetre):
                 fenetre.blit(images[piece], (x, y))
 
 
-# Source : Claude (IA), 21/12/2026
+
 def pixel_vers_case(x, y):
     """Convertit un clic (x, y) en (ligne, colonne), ou None hors plateau."""
     colonne = (x - DEPART_X) // TAILLE_CASE
@@ -96,7 +96,7 @@ def pixel_vers_case(x, y):
     return None
 
 
-# Source : Claude (IA), 21/12/2026
+
 def dessiner_surbrillance(fenetre, case_selectionnee, coups_possibles):
     """Colore la case sélectionnée et marque les coups possibles."""
     if case_selectionnee is None:
@@ -116,7 +116,6 @@ def dessiner_surbrillance(fenetre, case_selectionnee, coups_possibles):
         py.draw.circle(fenetre, JAUNE, centre, 15)
 
 
-# Source : Claude (IA), 21/12/2026
 def etat_partie(tour):
     """Renvoie (legaux, fin, message) pour le joueur dont c'est le tour."""
     legaux = coups_legaux(board, tour)
@@ -131,7 +130,7 @@ def etat_partie(tour):
 
 
 # MAIN LOOP
-# Source : Claude (IA), 21/12/2026
+
 def main():
 
     clock = py.time.Clock()
@@ -139,6 +138,8 @@ def main():
 
     case_selectionnee = None
     coups_possibles = []
+    historique_des_coups = []
+    coups_annules = []
     tour = "w"
     legaux, fin, message = etat_partie(tour)
 
@@ -149,6 +150,46 @@ def main():
 
             if event.type == py.QUIT:
                 jouer = False
+            elif event.type == py.KEYDOWN and event.key == py.K_LEFT and historique_des_coups != []:
+                coups_annules.append(historique_des_coups[-1])
+                annuler_coup(board,historique_des_coups.pop())
+                tour = "b" if tour == "w" else "w" 
+                if tour == COULEUR_IA and historique_des_coups != []:
+                    coups_annules.append(historique_des_coups[-1])
+                    annuler_coup(board,historique_des_coups.pop())
+                    tour = "b" if tour == "w" else "w"
+                case_selectionnee = None
+                coups_possibles = []
+                legaux, fin, message = etat_partie(tour)
+            elif event.type == py.KEYDOWN and event.key == py.K_RIGHT and coups_annules != []:
+                info = coups_annules.pop()
+                historique_des_coups.append(jouer_coup(board,info[0],info[1]))
+                tour = "b" if tour == "w" else "w"
+                if tour == COULEUR_IA and coups_annules != []:
+                    info = coups_annules.pop()
+                    historique_des_coups.append(jouer_coup(board,info[0],info[1]))
+                    tour = "b" if tour == "w" else "w"
+                case_selectionnee = None
+                coups_possibles = []
+                legaux, fin, message = etat_partie(tour)
+
+            elif event.type == py.KEYDOWN and event.key == py.K_DOWN and historique_des_coups != []:
+                while historique_des_coups != []:
+                    coups_annules.append(historique_des_coups[-1])
+                    annuler_coup(board,historique_des_coups.pop())
+                    tour = "b" if tour == "w" else "w"
+                case_selectionnee = None
+                coups_possibles = []
+                legaux, fin, message = etat_partie(tour)
+
+            elif event.type == py.KEYDOWN and event.key == py.K_UP and coups_annules != []:
+                while coups_annules != []:
+                    info = coups_annules.pop()
+                    historique_des_coups.append(jouer_coup(board,info[0],info[1]))
+                    tour = "b" if tour == "w" else "w"
+                case_selectionnee = None
+                coups_possibles = []
+                legaux, fin, message = etat_partie(tour)
 
             elif (event.type == py.MOUSEBUTTONDOWN and event.button == 1
                   and not fin and tour != COULEUR_IA):
@@ -158,7 +199,8 @@ def main():
                     ligne, colonne = case
 
                     if case in coups_possibles:
-                        jouer_coup(board, case_selectionnee, case)
+                        historique_des_coups.append(jouer_coup(board,case_selectionnee,case))
+                        coups_annules = []
                         tour = "b" if tour == "w" else "w"
                         case_selectionnee = None
                         coups_possibles = []
@@ -191,7 +233,7 @@ def main():
             py.display.flip()
 
             depart, arrivee = meilleur_coup(board, tour, PROFONDEUR_IA)
-            jouer_coup(board, depart, arrivee)
+            historique_des_coups.append(jouer_coup(board, depart, arrivee))
             tour = "b" if tour == "w" else "w"
             legaux, fin, message = etat_partie(tour)
 

@@ -7,7 +7,8 @@ from board import (
     coups_legaux,
     en_echec,
     jouer_coup,
-    annuler_coup
+    annuler_coup,
+    rejouer_coup
 )
 from engine import meilleur_coup, evaluer
 
@@ -258,6 +259,36 @@ def dessiner_evaluation(fenetre):
         )
     )
 
+PIECES_PROMOTION = ["Q", "R", "B", "N"]
+
+
+def cases_promotion(arrivee):
+    """Renvoie les 4 cases (rectangle, lettre) proposées pour la promotion.
+    Elles partent de la case d'arrivée et descendent (blancs) ou montent (noirs)."""
+
+    ligne, colonne = arrivee
+    sens = 1 if ligne == 0 else -1
+
+    x = DEPART_X + colonne * TAILLE_CASE
+    y = DEPART_Y + ligne * TAILLE_CASE
+
+    return [
+        (py.Rect(x, y + i * sens * TAILLE_CASE, TAILLE_CASE, TAILLE_CASE), lettre)
+        for i, lettre in enumerate(PIECES_PROMOTION)
+    ]
+
+
+def dessiner_promotion(fenetre, arrivee, couleur):
+    """Affiche les 4 pièces de promotion, par-dessus le plateau."""
+
+    for rectangle, lettre in cases_promotion(arrivee):
+
+        py.draw.rect(fenetre, BLANC, rectangle)
+        py.draw.rect(fenetre, COULEUR_BOUTON_SURVOL, rectangle, 3)
+
+        fenetre.blit(images[couleur + lettre], rectangle)
+
+
 def dessiner_message(fenetre, message):
 
     if message:
@@ -354,7 +385,13 @@ def dessiner_panneau(fenetre, historique, annules, tour, fin):
         # Capture ou déplacement simple
         separateur = "x" if capturee is not None else ""
 
-        return symbole + debut + separateur + fin_coup
+        texte = symbole + debut + separateur + fin_coup
+
+        # Promotion : on écrit la pièce choisie (ex. e8=C)
+        if info[4] is not None and info[4][0] == "promotion":
+            texte += "=" + lettres[info[4][1]]
+
+        return texte
 
     # Affichage des coups
     hauteur_ligne = 38
@@ -407,8 +444,8 @@ def dessiner_panneau(fenetre, historique, annules, tour, fin):
     souris = py.mouse.get_pos()
 
     boutons = [
-        (BOUTON_ANNULER, "Annuler", bool(historique) and not fin),
-        (BOUTON_REFAIRE, "Refaire", bool(annules) and not fin),
+        (BOUTON_ANNULER, "Annuler", bool(historique)),
+        (BOUTON_REFAIRE, "Refaire", bool(annules)),
         (BOUTON_NOUVELLE_PARTIE, "Nouvelle partie", True)
     ]
 
@@ -515,6 +552,14 @@ def etat_partie(tour):
     return legaux, False, ""
 
 
+def est_promotion(depart, arrivee):
+    """Vrai si le coup fait arriver un pion sur la dernière rangée."""
+
+    piece = board[depart[0]][depart[1]]
+
+    return piece[1] == "P" and arrivee[0] in (0, 7)
+
+
 def changer_tour(tour):
     """Passe au joueur suivant."""
 
@@ -587,7 +632,7 @@ def retablir_dernier_coup(historique, annules, tour):
     info = annules.pop()
 
     historique.append(
-        jouer_coup(board, info[0], info[1])
+        rejouer_coup(board, info)
     )
 
     tour = changer_tour(tour)
@@ -600,7 +645,7 @@ def retablir_dernier_coup(historique, annules, tour):
             info = annules.pop()
 
             historique.append(
-                jouer_coup(board, info[0], info[1])
+                rejouer_coup(board, info)
             )
 
             tour = changer_tour(tour)
@@ -627,6 +672,9 @@ def main():
     historique_des_coups = []
     coups_annules = []
 
+    # PROMOTION : coup dont la pièce reste à choisir
+    promotion_en_attente = None
+
     # TOUR
     tour = "w"
 
@@ -644,6 +692,38 @@ def main():
                 jouer = False
 
             # --------------------------------------
+            # CHOIX DE LA PIECE DE PROMOTION
+            # --------------------------------------
+
+            elif promotion_en_attente is not None:
+
+                if event.type == py.MOUSEBUTTONDOWN and event.button == 1:
+
+                    depart, arrivee = promotion_en_attente
+
+                    # Pièce cliquée (None si le clic est hors des choix : annulation)
+                    choix = None
+
+                    for rectangle, lettre in cases_promotion(arrivee):
+                        if rectangle.collidepoint(event.pos):
+                            choix = lettre
+
+                    promotion_en_attente = None
+
+                    if choix is not None:
+
+                        historique_des_coups.append(
+                            jouer_coup(board, depart, arrivee, choix)
+                        )
+
+                        # Nouvelle branche de l'historique
+                        coups_annules.clear()
+
+                        tour = changer_tour(tour)
+
+                    legaux, fin, message = etat_partie(tour)
+
+            # --------------------------------------
             # BOUTON ANNULER
             # --------------------------------------
 
@@ -653,7 +733,7 @@ def main():
                 and BOUTON_ANNULER.collidepoint(event.pos)
             ):
 
-                if historique_des_coups and not fin:
+                if historique_des_coups:
 
                     tour = annuler_dernier_coup(
                         historique_des_coups,
@@ -676,7 +756,7 @@ def main():
                 and BOUTON_REFAIRE.collidepoint(event.pos)
             ):
 
-                if coups_annules and not fin:
+                if coups_annules:
 
                     tour = retablir_dernier_coup(
                         historique_des_coups,
@@ -718,7 +798,6 @@ def main():
             elif (
                 event.type == py.KEYDOWN
                 and event.key == py.K_LEFT
-                and not fin
                 and historique_des_coups
             ):
 
@@ -740,7 +819,6 @@ def main():
             elif (
                 event.type == py.KEYDOWN
                 and event.key == py.K_RIGHT
-                and not fin
                 and coups_annules
             ):
 
@@ -762,7 +840,6 @@ def main():
             elif (
                 event.type == py.KEYDOWN
                 and event.key == py.K_DOWN
-                and not fin
             ):
 
                 while historique_des_coups:
@@ -787,7 +864,6 @@ def main():
             elif (
                 event.type == py.KEYDOWN
                 and event.key == py.K_UP
-                and not fin
             ):
 
                 while coups_annules:
@@ -795,7 +871,7 @@ def main():
                     info = coups_annules.pop()
 
                     historique_des_coups.append(
-                        jouer_coup(board, info[0], info[1])
+                        rejouer_coup(board, info)
                     )
 
                     tour = changer_tour(tour)
@@ -823,7 +899,16 @@ def main():
                     ligne, colonne = case
 
                     # JOUER UN COUP
-                    if case in coups_possibles:
+                    if case in coups_possibles and est_promotion(case_selectionnee, case):
+
+                        # Le joueur choisira la pièce au tour de boucle suivant
+                        promotion_en_attente = (case_selectionnee, case)
+                        message = "Choisis la pièce de promotion"
+
+                        case_selectionnee = None
+                        coups_possibles = []
+
+                    elif case in coups_possibles:
 
                         historique_des_coups.append(
                             jouer_coup(
@@ -877,6 +962,10 @@ def main():
             tour,
             fin
         )
+
+        # Choix de la pièce de promotion
+        if promotion_en_attente is not None:
+            dessiner_promotion(scr, promotion_en_attente[1], tour)
 
         # Affichage du message de réflexion
         if not fin and tour == COULEUR_IA:

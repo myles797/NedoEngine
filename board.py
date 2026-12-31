@@ -74,7 +74,7 @@ def charger_fen(fen):
 # ---------------------------------------------------------------------------
 
 # Source : Claude (IA), 21/12/2026
-def jouer_coup(board, depart, arrivee):
+def jouer_coup(board, depart, arrivee, promotion="Q"):
     """Joue le coup (modifie le plateau) et renvoie de quoi l'annuler."""
     l0, c0 = depart
     l1, c1 = arrivee
@@ -103,9 +103,11 @@ def jouer_coup(board, depart, arrivee):
         board[tour_dep[0]][tour_dep[1]] = None
         special = ("roque", tour_dep, tour_arr)
 
-    # promotion : un pion qui atteint la dernière rangée devient une dame
+    # promotion : un pion qui atteint la dernière rangée devient la pièce choisie
+    # (une dame par défaut)
     if piece[1] == "P" and l1 in (0, 7):
-        board[l1][c1] = piece[0] + "Q"
+        board[l1][c1] = piece[0] + promotion
+        special = ("promotion", promotion)
 
     # nouvelle case de prise en passant (après une avance de 2 cases)
     if piece[1] == "P" and abs(l1 - l0) == 2:
@@ -146,6 +148,18 @@ def annuler_coup(board, info):
         board[tour_arr[0]][tour_arr[1]] = None
 
     ETAT["droits"], ETAT["passant"] = anciens
+
+
+def rejouer_coup(board, info):
+    """Rejoue un coup annulé. Pour une promotion, on remet la pièce qui avait été choisie."""
+    depart, arrivee = info[0], info[1]
+    special = info[4]
+
+    promotion = "Q"
+    if special is not None and special[0] == "promotion":
+        promotion = special[1]
+
+    return jouer_coup(board, depart, arrivee, promotion)
 
 
 # ---------------------------------------------------------------------------

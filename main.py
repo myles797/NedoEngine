@@ -9,7 +9,7 @@ from board import (
     jouer_coup,
     annuler_coup
 )
-from engine import meilleur_coup
+from engine import meilleur_coup, evaluer
 
 
 # ==================================================
@@ -35,7 +35,10 @@ PROFONDEUR_IA = 2
 # COULEURS
 BLANC = (255, 255, 255)
 NOIR = (0, 0, 0)
-JAUNE = (255, 255, 0)
+
+# Couleurs de sélection et de déplacement
+BLEU_SELECTION = (56, 189, 248, 105)
+BLEU_DEPLACEMENT = (15, 118, 110)
 
 theme_BLEU_BANC = ((218, 223, 226), (139, 160, 171))
 theme_MARRON_BEIGE = ((235, 213, 179), (179, 136, 100))
@@ -147,7 +150,7 @@ def dessiner_surbrillance(fenetre, case_selectionnee, coups_possibles):
         py.SRCALPHA
     )
 
-    voile.fill((255, 255, 0, 120))
+    voile.fill(BLEU_SELECTION)
 
     ligne, colonne = case_selectionnee
 
@@ -159,6 +162,7 @@ def dessiner_surbrillance(fenetre, case_selectionnee, coups_possibles):
         )
     )
 
+    # Affichage des destinations possibles
     for ligne, colonne in coups_possibles:
 
         centre = (
@@ -168,11 +172,75 @@ def dessiner_surbrillance(fenetre, case_selectionnee, coups_possibles):
 
         py.draw.circle(
             fenetre,
-            JAUNE,
+            BLEU_DEPLACEMENT,
             centre,
-            15
+            13
         )
 
+def dessiner_evaluation(fenetre):
+    """Affiche l'évaluation de la position sous forme de barre verticale."""
+
+    # Evaluation du point de vue des blancs
+    score = evaluer(board, "w")
+
+    # Conversion des centipions en pions
+    score_pions = score / 100
+
+    # Transformation du score en proportion de blanc
+    proportion_blancs = 0.5 + score / 4000
+
+    # Limitation pour éviter une barre complètement vide
+    proportion_blancs = max(0.05, min(0.95, proportion_blancs))
+
+    # Dimensions de la barre
+    largeur = 30
+    hauteur = TAILLE_ECHIQUIER
+
+    x = DEPART_X + TAILLE_ECHIQUIER + 35
+    y = DEPART_Y
+
+    # Fond noir
+    py.draw.rect(
+        fenetre,
+        (30, 41, 59),
+        (x, y, largeur, hauteur)
+    )
+
+    # Partie blanche de la barre
+    hauteur_blancs = int(hauteur * proportion_blancs)
+
+    py.draw.rect(
+        fenetre,
+        (235, 235, 235),
+        (
+            x,
+            y + hauteur - hauteur_blancs,
+            largeur,
+            hauteur_blancs
+        )
+    )
+
+    # Contour de la barre
+    py.draw.rect(
+        fenetre,
+        (30, 41, 59),
+        (x, y, largeur, hauteur),
+        2
+    )
+
+    # Affichage du score
+    texte_score = petite_police.render(
+        f"{score_pions:+.1f}",
+        True,
+        (30, 41, 59)
+    )
+
+    fenetre.blit(
+        texte_score,
+        texte_score.get_rect(
+            center=(x + largeur // 2, y - 25)
+        )
+    )
 
 def dessiner_message(fenetre, message):
 
@@ -199,6 +267,8 @@ def dessiner_interface(fenetre, case_selectionnee, coups_possibles, message):
     )
 
     dessiner_pieces(fenetre)
+
+    dessiner_evaluation(fenetre)
 
     dessiner_message(fenetre, message)
 

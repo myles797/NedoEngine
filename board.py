@@ -1,8 +1,8 @@
-# ---------------------------------------------------------------------------
+
 # board.py : plateau, génération des coups, échec, roque, prise en passant
 # Le plateau est une liste de 8 listes de 8 cases : None ou "wP", "bN", etc.
 # Ligne 0 = côté noir (en haut), ligne 7 = côté blanc (en bas).
-# ---------------------------------------------------------------------------
+
 
 # Ce qui ne se voit pas sur le plateau : droits de roque et case de prise en passant.
 # "droits" contient "wK" (petit roque blanc), "wQ" (grand roque blanc), "bK", "bQ".
@@ -69,11 +69,11 @@ def charger_fen(fen):
     return board, champs[1]
 
 
-# ---------------------------------------------------------------------------
-# Jouer / annuler un coup
-# ---------------------------------------------------------------------------
 
-# Source : Claude (IA), 21/12/2026
+# Jouer / annuler un coup
+
+
+
 def jouer_coup(board, depart, arrivee, promotion="Q"):
     """Joue le coup (modifie le plateau) et renvoie de quoi l'annuler."""
     l0, c0 = depart
@@ -127,7 +127,7 @@ def jouer_coup(board, depart, arrivee, promotion="Q"):
     return (depart, arrivee, piece, capturee, special, anciens)
 
 
-# Source : Claude (IA), 21/12/2026
+
 def annuler_coup(board, info):
     """Remet le plateau et l'état comme avant le coup décrit par info."""
     depart, arrivee, piece, capturee, special, anciens = info
@@ -162,9 +162,9 @@ def rejouer_coup(board, info):
     return jouer_coup(board, depart, arrivee, promotion)
 
 
-# ---------------------------------------------------------------------------
-# Coups de chaque pièce (sans vérifier l'échec)
-# ---------------------------------------------------------------------------
+
+# Coups de chaque pièce 
+
 
 def coups_sauteurs(board, ligne, colonne, deplacements):
     """Cavalier et roi : on teste chaque case d'arrivée une seule fois."""
@@ -238,9 +238,8 @@ def coups_piece(board, ligne, colonne):
     return coups_glissants(board, ligne, colonne, DIRECTIONS_DAME)  # "Q"
 
 
-# ---------------------------------------------------------------------------
+
 # Échec, roque et coups légaux
-# ---------------------------------------------------------------------------
 
 def dans_plateau(l, c):
     return 0 <= l < 8 and 0 <= c < 8
@@ -294,7 +293,7 @@ def en_echec(board, couleur):
     return case_attaquee(board, roi[0], roi[1], adversaire)
 
 
-# Source : Claude (IA), 21/12/2026
+
 def coups_roque(board, couleur):
     """Cases d'arrivée du roi pour les roques possibles (déjà vérifiés légaux)."""
     ligne = 7 if couleur == "w" else 0

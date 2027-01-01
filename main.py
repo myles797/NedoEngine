@@ -316,7 +316,7 @@ def dessiner_panneau(fenetre, historique, annules, tour, fin):
 
     # Titre
     titre = police_panneau.render(
-        "NedoEngine",
+        "NyxEngine",
         True,
         COULEUR_TEXTE
     )

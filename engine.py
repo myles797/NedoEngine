@@ -44,7 +44,7 @@ def trier_coups(board, coups):
     return sorted(coups, key=priorite, reverse=True)
 
 
-# Source : Claude (IA), 21/12/2026
+
 def negamax(board, couleur, profondeur, alpha, beta):
     """Meilleur score que `couleur` peut garantir, avec élagage alpha-bêta.
 
@@ -80,7 +80,7 @@ def negamax(board, couleur, profondeur, alpha, beta):
     return meilleur
 
 
-# Source : Claude (IA), 21/12/2026
+
 def meilleur_coup(board, couleur, profondeur):
     """Renvoie le meilleur coup (depart, arrivee) pour `couleur`, ou None."""
     adversaire = "b" if couleur == "w" else "w"

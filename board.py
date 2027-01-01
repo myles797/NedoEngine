@@ -40,7 +40,7 @@ def position_initiale():
     return board
 
 
-# Source : Claude (IA), 21/12/2026
+
 def charger_fen(fen):
     """Construit une position à partir d'une notation FEN.
     Renvoie (board, couleur_qui_joue). Utile pour tester des positions précises."""
@@ -148,6 +148,7 @@ def annuler_coup(board, info):
         board[tour_arr[0]][tour_arr[1]] = None
 
     ETAT["droits"], ETAT["passant"] = anciens
+
 
 
 def rejouer_coup(board, info):

@@ -194,6 +194,7 @@ def dessiner_surbrillance(fenetre, case_selectionnee, coups_possibles):
             13
         )
 
+
 def dessiner_evaluation(fenetre):
     """Affiche l'évaluation de la position sous forme de barre verticale."""
 
@@ -262,6 +263,7 @@ def dessiner_evaluation(fenetre):
 PIECES_PROMOTION = ["Q", "R", "B", "N"]
 
 
+
 def cases_promotion(arrivee):
     """Renvoie les 4 cases (rectangle, lettre) proposées pour la promotion.
     Elles partent de la case d'arrivée et descendent (blancs) ou montent (noirs)."""
@@ -276,6 +278,7 @@ def cases_promotion(arrivee):
         (py.Rect(x, y + i * sens * TAILLE_CASE, TAILLE_CASE, TAILLE_CASE), lettre)
         for i, lettre in enumerate(PIECES_PROMOTION)
     ]
+
 
 
 def dessiner_promotion(fenetre, arrivee, couleur):
@@ -316,7 +319,7 @@ def dessiner_panneau(fenetre, historique, annules, tour, fin):
 
     # Titre
     titre = police_panneau.render(
-        "NedoEngine",
+        "NyxEngine",
         True,
         COULEUR_TEXTE
     )
@@ -550,6 +553,7 @@ def etat_partie(tour):
         return legaux, False, "Echec !"
 
     return legaux, False, ""
+
 
 
 def est_promotion(depart, arrivee):

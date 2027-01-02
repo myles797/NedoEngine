@@ -1,2 +1,2 @@
-# NedoEngine
- Le puissant ordinateur d'échecs réalisé en honneur de Mathéo D. Nedo.
+# NyxEngine
+ Le puissant ordinateur d'échecs réalisé par Myles et Antoine - lycée Turgot 2026-2027.
